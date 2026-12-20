@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JEPA, explicado para todos</title>
+<style>
+  :root{
+    --bg:#f9f8f4; --hero:#eef5f1; --ink:#15211e; --muted:#5b6b66;
+    --teal:#0b6b5f; --teal-dark:#07453e; --mint:#e7f2ed; --line:#dedbd2;
+    --terra:#9b4a2c; --sand:#f3f1ea;
+    --serif:"Newsreader","Source Serif 4",Georgia,"Times New Roman",serif;
+    --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.7}
+  a{color:var(--teal)}
+
+  /* Cabecera */
+  .hero{background:linear-gradient(180deg,var(--hero) 0%,var(--bg) 100%);padding:72px 24px 64px;border-bottom:1px solid var(--line)}
+  .hero-inner{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1.1fr 1fr;gap:40px;align-items:center}
+  h1{font-family:var(--serif);font-weight:400;font-size:3.4rem;line-height:1.08;margin:0 0 18px;letter-spacing:-.01em}
+  h1 em{color:var(--teal);font-style:italic}
+  .sub{font-size:1.1rem;color:var(--muted);max-width:520px}
+  .cta{display:inline-block;margin-top:26px;background:var(--teal);color:#fff;text-decoration:none;font-weight:600;padding:13px 20px;border-radius:3px}
+  .cta:hover{background:var(--teal-dark)}
+  .hero figcaption{font-size:.9rem;color:var(--muted);margin-top:10px;text-align:left}
+
+  /* Maquetación con índice */
+  .layout{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:48px;padding:56px 24px 80px}
+  .toc{position:sticky;top:24px;align-self:start;font-size:.92rem;color:var(--muted)}
+  .toc strong{color:var(--ink);display:block;margin-bottom:10px}
+  .toc ol{padding-left:20px;margin:0}
+  .toc li{margin:4px 0}
+  .toc a{color:var(--muted);text-decoration:none}
+  .toc a.on{color:var(--teal);text-decoration:underline}
+  article{max-width:700px}
+
+  h2{font-family:var(--serif);font-weight:400;font-size:2.2rem;line-height:1.15;margin:60px 0 14px}
+  article > h2:first-child{margin-top:0}
+  h3{font-family:var(--serif);font-weight:400;font-size:1.4rem;color:var(--teal);margin:30px 0 8px;line-height:1.3}
+  p{margin:12px 0}
+
+  /* Recuadros */
+  .objetivo{background:var(--mint);border-left:3px solid var(--teal);padding:16px 20px;margin:20px 0;border-radius:0 4px 4px 0}
+  .objetivo strong{color:var(--teal-dark)}
+  .sim-banner{background:#fbf3ea;border:1px solid #e7c9b5;color:var(--terra);font-weight:600;font-size:.9rem;padding:10px 14px;border-radius:4px;margin:22px 0 8px;letter-spacing:.02em}
+  .nota{font-size:.94rem;color:var(--muted);border-top:1px dashed var(--line);margin-top:16px;padding-top:12px}
+
+  /* Figuras */
+  .fig{margin:26px 0;text-align:center}
+  .fig figcaption{font-size:.9rem;color:var(--muted);margin-top:8px}
+  .faces{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:22px 0}
+  .faces figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px;text-align:center}
+  .faces figcaption{font-size:.88rem;color:var(--muted);margin-top:8px;line-height:1.45}
+  .faces svg{display:block;width:100%;height:auto}
+  .veredicto{display:inline-block;font-weight:600;font-size:.82rem;padding:2px 10px;border-radius:999px;margin-top:6px}
+  .veredicto.ok{background:var(--mint);color:var(--teal-dark)}
+  .veredicto.duda{background:#fbf3ea;color:var(--terra)}
+  .pasos-visuales{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:18px 0}
+  .pasos-visuales figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px;text-align:center}
+  .pasos-visuales figcaption{font-size:.88rem;color:var(--muted);margin-top:8px;line-height:1.45}
+
+  /* Tablas */
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:.95rem;background:#fff}
+  th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{background:var(--sand);font-weight:600}
+  tr.hl td{background:var(--mint)}
+  .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .formula{background:var(--sand);border-radius:4px;padding:12px 16px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92rem;overflow-x:auto;margin:12px 0;line-height:1.6}
+
+  /* Simulación: bloques por paso */
+  .paso{border-top:1px solid var(--line);padding-top:6px;margin-top:26px}
+  .paso dt{font-weight:600;color:var(--teal-dark);margin-top:10px}
+  .paso dd{margin:2px 0 0 0}
+
+  /* Preguntas */
+  .quiz details{border-top:1px solid var(--line);padding:12px 0}
+  .quiz details:last-child{border-bottom:1px solid var(--line)}
+  .quiz summary{cursor:pointer;font-weight:600}
+  .quiz details p{color:var(--muted)}
+
+  footer{max-width:1100px;margin:0 auto;padding:30px 24px 60px;color:var(--muted);font-size:.9rem;border-top:1px solid var(--line)}
+
+  @media (max-width:820px){
+    .hero-inner,.layout{grid-template-columns:1fr}
+    .toc{display:none}
+    h1{font-size:2.6rem}
+    .faces,.pasos-visuales{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div>
+      <h1>Una IA que aprende <em>a entender mirando</em></h1>
+      <p class="sub">Un recorrido desde el problema que resuelve JEPA hasta cómo se entrena, cómo se simula su aprendizaje y cómo se comprueba que ha servido de algo.</p>
+      <a class="cta" href="#problema">Empezar por el problema ↓</a>
+    </div>
+    <figure style="margin:0">
+      <svg viewBox="0 0 360 220" width="100%" role="img" aria-label="Figuras agrupadas por significado">
+        <rect x="30" y="10" width="310" height="200" fill="#e3efe9" stroke="#9fbcb2"/>
+        <g stroke="#b9cfc7" stroke-width="1">
+          <line x1="30" y1="60" x2="340" y2="60"/><line x1="30" y1="110" x2="340" y2="110"/><line x1="30" y1="160" x2="340" y2="160"/>
+          <line x1="90" y1="10" x2="90" y2="210"/><line x1="150" y1="10" x2="150" y2="210"/><line x1="210" y1="10" x2="210" y2="210"/><line x1="270" y1="10" x2="270" y2="210"/>
+        </g>
+        <g fill="#0b6b5f"><circle cx="78" cy="48" r="6"/><circle cx="96" cy="56" r="6"/><circle cx="70" cy="68" r="6"/><circle cx="88" cy="40" r="6"/></g>
+        <g fill="#9b4a2c"><circle cx="262" cy="140" r="6"/><circle cx="280" cy="150" r="6"/><circle cx="254" cy="160" r="6"/><circle cx="270" cy="130" r="6"/></g>
+        <g fill="#3b6fb6"><circle cx="150" cy="150" r="6"/><circle cx="170" cy="160" r="6"/><circle cx="142" cy="170" r="6"/><circle cx="160" cy="140" r="6"/></g>
+        <g fill="#8a6d1f"><circle cx="262" cy="48" r="6"/><circle cx="280" cy="58" r="6"/><circle cx="254" cy="68" r="6"/><circle cx="270" cy="40" r="6"/></g>
+      </svg>
+      <figcaption>Cada color es un tipo de figura. Lo que se agrupa es su significado, no su aspecto exacto.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<div class="layout">
+
+  <nav class="toc" aria-label="En este artículo">
+    <strong>En este artículo</strong>
+    <ol>
+      <li><a href="#problema" data-s="problema">El problema que resuelve</a></li>
+      <li><a href="#nombre" data-s="nombre">Qué significa JEPA</a></li>
+      <li><a href="#idea" data-s="idea">La idea central</a></li>
+      <li><a href="#piezas" data-s="piezas">Las piezas del modelo</a></li>
+      <li><a href="#pixeles" data-s="pixeles">Significado, no píxeles</a></li>
+      <li><a href="#colapso" data-s="colapso">El riesgo del colapso</a></li>
+      <li><a href="#numeros" data-s="numeros">Cálculo paso a paso</a></li>
+      <li><a href="#simulacion" data-s="simulacion">Simulación con imágenes</a></li>
+      <li><a href="#comprobar" data-s="comprobar">Cómo se comprueba</a></li>
+      <li><a href="#llm" data-s="llm">JEPA frente a los LLM</a></li>
+      <li><a href="#preguntas" data-s="preguntas">Preguntas</a></li>
+    </ol>
+  </nav>
+
+  <article>
+
+    <section id="problema">
+      <h2>El problema que resuelve</h2>
+      <div class="objetivo">
+        <strong>Qué debes entender:</strong> por qué enseñar a una IA con datos etiquetados a mano tiene límites, y qué pregunta intenta responder JEPA.
+      </div>
+      <p>Imagina que quieres enseñar a un coche autónomo a reconocer peatones. El método clásico exige que alguien mire millones de fotos y marque en cada una dónde hay un peatón. Eso tiene dos problemas.</p>
+      <p>El primero es el coste: etiquetar a mano lleva tiempo y dinero, y muchas veces no es posible hacerlo a esa escala. El segundo es que el modelo solo aprende lo que alguien ha marcado. Si aparece una situación que nadie etiquetó, no sabe qué hacer.</p>
+      <p><strong>La pregunta que se hace JEPA es esta:</strong> ¿se puede aprender lo importante de una escena sin que nadie lo señale?</p>
+    </section>
+
+    <section id="nombre">
+      <h2>Qué significa JEPA</h2>
+      <div class="objetivo">
+        <strong>Qué debes entender:</strong> cada palabra del nombre, porque así se entiende la lógica del método.
+      </div>
+      <p>JEPA son las siglas de <em>Joint-Embedding Predictive Architecture</em>. Fue propuesta por Yann LeCun en 2022. Su primera versión para imágenes se llama I-JEPA, y la versión para vídeo, V-JEPA.</p>
+      <table>
+        <tr><th>Palabra</th><th>Traducción</th><th>Qué significa aquí</th></tr>
+        <tr><td><em>Joint</em></td><td>conjunta</td><td>Dos partes de los mismos datos se procesan juntas y se comparan en un mismo espacio.</td></tr>
+        <tr><td><em>Embedding</em></td><td>incrustación o representación</td><td>Un resumen numérico que conserva el <strong>significado</strong>, no el aspecto exacto.</td></tr>
+        <tr><td><em>Predictive</em></td><td>predictiva</td><td>El modelo aprende prediciendo lo que falta a partir de lo que ve.</td></tr>
+        <tr><td><em>Architecture</em></td><td>arquitectura</td><td>La estructura de piezas del modelo y la forma en que se conectan.</td></tr>
+      </table>
+      <div class="objetivo">
+        <strong>En una frase:</strong> JEPA aprende a predecir el resumen de una parte de los datos a partir del resumen de otra parte.
+      </div>
+    </section>
+
+    <section id="idea">
+      <h2>La idea central</h2>
+      <div class="objetivo">
+        <strong>Qué debes entender:</strong> JEPA tapa una parte de los datos y aprende a adivinar su <em>significado</em>, no su forma exacta.
+      </div>
+      <p>Mira estas tres imágenes. Una persona sonríe, pero tapamos su boca.</p>
+      <div class="faces">
+        <figure>
+          <div data-face="happy"></div>
+          <figcaption>La imagen completa: una cara sonriente.</figcaption>
+        </figure>
+        <figure>
+          <div data-face="happy hide"></div>
+          <figcaption>Tapamos la boca. Aun así, sabes que sonríe por los ojos y las mejillas.</figcaption>
+        </figure>
+        <figure>
+          <div data-face="happy target"></div>
+          <figcaption>Lo que el modelo debe adivinar: "está sonriendo". No el trazo exacto de cada línea.</figcaption>
+        </figure>
+      </div>
+      <p>Eso es lo que JEPA intenta aprender. No necesita reproducir la boca línea a línea. Le basta con captar lo que significa lo que falta.</p>
+    </section>
+
+    <section id="piezas">
+      <h2>Las piezas del modelo</h2>
+      <div class="objetivo">
+        <strong>Qué debes entender:</strong> JEPA no es una sola red. Son cuatro piezas, cada una con un papel claro.
+      </div>
+      <figure class="fig">
+        <svg viewBox="0 0 640 290" width="100%" role="img" aria-label="Esquema de JEPA">
+          <defs>
+            <marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#5b6b66"/>
+            </marker>
+          </defs>
+          <g font-family="Inter, sans-serif" font-size="13" fill="#15211e">
+            <rect x="10" y="30" width="120" height="50" rx="4" fill="#fff" stroke="#0b6b5f"/>
+            <text x="70" y="52" text-anchor="middle">Partes visibles</text>
+            <text x="70" y="68" text-anchor="middle" font-size="11" fill="#5b6b66">lo que se ve</text>
+            <rect x="180" y="30" width="150" height="50" rx="4" fill="#fff" stroke="#0b6b5f"/>
+            <text x="255" y="52" text-anchor="middle">Codificador de contexto</text>
+            <text x="255" y="68" text-anchor="middle" font-size="11" fill="#5b6b66">aprende</text>
+            <rect x="380" y="30" width="110" height="50" rx="4" fill="#fff" stroke="#0b6b5f"/>
+            <text x="435" y="52" text-anchor="middle">Predictor</text>
+            <text x="435" y="68" text-anchor="middle" font-size="11" fill="#5b6b66">aprende</text>
+            <rect x="520" y="30" width="110" height="50" rx="4" fill="#fff" stroke="#0b6b5f"/>
+            <text x="575" y="52" text-anchor="middle">Predicción</text>
+            <text x="575" y="68" text-anchor="middle" font-size="11" fill="#5b6b66">lo que adivina</text>
+
+            <rect x="10" y="200" width="120" height="50" rx="4" fill="#fff" stroke="#9b4a2c"/>
+            <text x="70" y="222" text-anchor="middle">Partes ocultas</text>
+            <text x="70" y="238" text-anchor="middle" font-size="11" fill="#5b6b66">lo que hay que adivinar</text>
+            <rect x="180" y="200" width="150" height="50" rx="4" fill="#fff" stroke="#9b4a2c" stroke-dasharray="5 4"/>
+            <text x="255" y="222" text-anchor="middle">Codificador objetivo</text>
+            <text x="255" y="238" text-anchor="middle" font-size="11" fill="#5b6b66">copia lenta</text>
+            <rect x="380" y="200" width="110" height="50" rx="4" fill="#fff" stroke="#9b4a2c"/>
+            <text x="435" y="222" text-anchor="middle">Respuesta interna</text>
+            <text x="435" y="238" text-anchor="middle" font-size="11" fill="#5b6b66">lo que debe acertar</text>
+            <rect x="520" y="200" width="110" height="50" rx="4" fill="#fff" stroke="#15211e"/>
+            <text x="575" y="222" text-anchor="middle">Error</text>
+            <text x="575" y="238" text-anchor="middle" font-size="11" fill="#5b6b66">distancia entre ambas</text>
+          </g>
+          <g stroke="#5b6b66" stroke-width="1.6" marker-end="url(#ar)">
+            <line x1="130" y1="55" x2="178" y2="55"/>
+            <line x1="330" y1="55" x2="378" y2="55"/>
+            <line x1="490" y1="55" x2="518" y2="55"/>
+            <line x1="130" y1="225" x2="178" y2="225"/>
+            <line x1="330" y1="225" x2="378" y2="225"/>
+            <line x1="490" y1="225" x2="518" y2="225"/>
+            <line x1="575" y1="82" x2="575" y2="198"/>
+          </g>
+        </svg>
+        <figcaption>Arriba se adivina. Abajo está la referencia. El error mide lo lejos que están una de la otra.</figcaption>
+      </figure>
+
+      <h3>Codificador de contexto</h3>
+      <p>Mira solo las partes visibles y las convierte en un resumen. Es la pieza que nos interesa conservar al final, porque aprende a representar bien las imágenes.</p>
+      <h3>Codificador objetivo</h3>
+      <p>Mira las partes ocultas y produce la respuesta de referencia. Es una copia del codificador de contexto que se actualiza despacio, para que la referencia no cambie de golpe.</p>
+      <h3>Predictor</h3>
+      <p>Toma el resumen de lo visible e intenta reproducir el resumen de lo oculto. Es una red pequeña que une las dos partes.</p>
+      <h3>Función de error</h3>
+      <p>Mide la distancia entre la predicción y la referencia. El entrenamiento consiste en reducir esa distancia con muchos ejemplos.</p>
+    </section>
+
+    <section id="pixeles">
+      <h2>Significado, no píxeles</h2>
+      <div class="objetivo">
+        <strong>Qué debes entender:</strong> por qué predecir resúmenes es más útil que predecir cada píxel.
+      </div>
+      <p>Si el modelo tuviera que predecir cada píxel, una hoja que se mueve con el viento sería un problema imposible: cada vez caería en un sitio distinto. Al predecir un resumen, el modelo puede decir "hay hojas en esta zona" sin acertar su posición exacta.</p>
+      <p>Esto tiene tres consecuencias:</p>
+      <ul>
+        <li>El modelo no gasta esfuerzo en detalles que no aportan significado.</li>
+        <li>Aprende conceptos: objetos, formas y cómo se mueven las cosas.</li>
+        <li>Necesita menos cálculo que un modelo que reconstruye cada píxel.</li>
+      </ul>
+    </section>
+
+    <section id="colapso">
+      <h2>El riesgo del colapso</h2>
+      <div class="objetivo">
+        <strong>Qué debes entender:</strong> por qué un error igual a cero no siempre significa que el modelo haya aprendido algo.
+      </div>
+      <p>Si el modelo aprende a dar siempre el mismo resumen, por ejemplo cero, el error se vuelve cero. Parece un éxito, pero no ha aprendido nada útil. A esto se le llama <strong>colapso</strong>.</p>
+      <p>JEPA lo evita con tres ideas:</p>
+      <ul>
+        <li><strong>Copia lenta:</strong> el codificador objetivo no se entrena directamente. Solo sigue, con retraso, al de contexto. Así la referencia no se puede arrastrar hacia cero.</li>
+        <li><strong>Una tarea concreta:</strong> adivinar un bloque con sentido exige entender la escena.</li>
+        <li><strong>Regularizaciones en algunas variantes:</strong> penalizan que todos los resúmenes se parezcan entre sí.</li>
+      </ul>
+    </section>
+
+    <section id="numeros">
+      <h2>Cálculo paso a paso con números</h2>
+      <div class="objetivo">
+        <strong>Qué queremos ver:</strong> una sola iteración de aprendizaje con números pequeños. Cada cifra tiene una razón de ser, y puedes repetir los cálculos con una calculadora.
+      </div>
+
+      <h3>Paso 1: los datos</h3>
+      <p>Usamos las temperaturas de un día, medidas cada tres horas. Las 12:00 y las 15:00 quedan ocultas.</p>
+      <table>
+        <tr><th>Hora</th><th>0:00</th><th>3:00</th><th>6:00</th><th>9:00</th><th>12:00</th><th>15:00</th><th>18:00</th><th>21:00</th></tr>
+        <tr><td>°C</td><td>14</td><td>15</td><td>17</td><td>20</td><td><strong>?</strong></td><td><strong>?</strong></td><td>21</td><td>18</td></tr>
+      </table>
+      <p><strong>Visible (contexto):</strong> 14, 15, 17, 20, 21, 18. <strong>Oculto (objetivo):</strong> 22 y 23.</p>
+
+      <h3>Paso 2: el codificador de contexto resume lo visible</h3>
+      <p>Aquí el "codificador" es una multiplicación por un peso <em>w</em>, que el modelo aprenderá a ajustar. Empezamos con w = 0,05.</p>
+      <div class="formula">media visible = (14 + 15 + 17 + 20 + 21 + 18) / 6 = 17,5<br>c = w × 17,5 = 0,05 × 17,5 = <strong>0,875</strong></div>
+
+      <h3>Paso 3: el codificador objetivo da la referencia</h3>
+      <p>La copia lenta tiene su propio peso, <em>w<sub>t</sub></em>, que al inicio es igual a w.</p>
+      <div class="formula">media oculta = (22 + 23) / 2 = 22,5<br>t = w<sub>t</sub> × 22,5 = 0,05 × 22,5 = <strong>1,125</strong></div>
+
+      <h3>Paso 4: el predictor adivina</h3>
+      <p>El predictor tiene dos parámetros, <em>a</em> y <em>b</em>. Al inicio, a = 1 y b = 0.</p>
+      <div class="formula">p = a × c + b = 1 × 0,875 + 0 = <strong>0,875</strong></div>
+
+      <h3>Paso 5: medimos el error</h3>
+      <div class="formula">diferencia = p − t = 0,875 − 1,125 = −0,25<br>error = diferencia² = (−0,25)² = <strong>0,0625</strong></div>
+      <p class="nota">Se eleva al cuadrado para que el error sea siempre positivo: importa cuánto se aleja la predicción, no hacia qué lado.</p>
+
+      <h3>Paso 6: corregimos los pesos</h3>
+      <p>Las derivadas indican cuánto cambia el error si movemos un parámetro un poco. Basta con saber que el resultado dice en qué dirección moverlo.</p>
+      <div class="formula">Sensibilidad respecto a la predicción: 2 × (−0,25) = −0,5<br>Respecto a w: −0,5 × 17,5 = −8,75<br>Respecto a a: −0,5 × 0,875 = −0,4375<br>Respecto a b: −0,5</div>
+      <p>Con una tasa de aprendizaje de 0,001, cada parámetro se mueve en sentido contrario a su sensibilidad:</p>
+      <div class="formula">w nuevo = 0,05 − 0,001 × (−8,75) = <strong>0,05875</strong><br>a nuevo = 1 − 0,001 × (−0,4375) = <strong>1,00044</strong><br>b nuevo = 0 − 0,001 × (−0,5) = <strong>0,0005</strong></div>
+      <p>Como la predicción era demasiado baja, los parámetros se mueven para subirla. El error baja en pequeños pasos, por eso el proceso se repite muchas veces.</p>
+
+      <h3>Paso 7: actualizamos la copia lenta</h3>
+      <div class="formula">w<sub>t</sub> nuevo = 0,99 × 0,05 + 0,01 × 0,05875 = <strong>0,05009</strong></div>
+      <p>La copia lenta solo se acerca poco a poco al codificador de contexto. Esa lentitud es la protección contra el colapso.</p>
+
+      <h3>Paso 8: comparamos antes y después</h3>
+      <table>
+        <tr><th>Qué calculamos</th><th>Antes</th><th>Después de un paso</th></tr>
+        <tr><td>Peso del codificador (w)</td><td class="num">0,05</td><td class="num">0,05875</td></tr>
+        <tr><td>Resumen visible (c)</td><td class="num">0,875</td><td class="num">1,028</td></tr>
+        <tr><td>Referencia (t)</td><td class="num">1,125</td><td class="num">1,127</td></tr>
+        <tr><td>Predicción (p)</td><td class="num">0,875</td><td class="num">1,029</td></tr>
+        <tr><td>Diferencia (p − t)</td><td class="num">−0,250</td><td class="num">−0,098</td></tr>
+        <tr class="hl"><td><strong>Error (diferencia²)</strong></td><td class="num"><strong>0,0625</strong></td><td class="num"><strong>0,0096</strong></td></tr>
+      </table>
+      <p>El error baja de 0,0625 a 0,0096 en un solo paso. Con muchos ejemplos distintos, el modelo ajusta sus pesos cada vez un poco más.</p>
+    </section>
+
+    <section id="simulacion">
+      <h2>Simulación: qué debería pasar con imágenes</h2>
+      <div class="objetivo">
+        <strong>Qué queremos ver:</strong> cómo debería comportarse un modelo JEPA entrenado con imágenes en cada etapa, y para qué sirve al final.
+      </div>
+      <div class="sim-banner">SIMULACIÓN ILUSTRATIVA: estos gráficos muestran el comportamiento esperado. No son resultados medidos.</div>
+
+      <div class="paso">
+        <h3>Paso A: dividir, tapar y decidir qué adivinar</h3>
+        <p><strong>1. Dividimos la imagen en piezas.</strong> Cada cuadrado de la cuadrícula es una pieza. El modelo no mira la imagen de golpe, sino pieza a pieza.</p>
+        <p><strong>2. Tapamos una zona con sentido.</strong> Aquí es la boca. Elegimos una zona grande, no una pieza suelta, porque una pieza aislada se adivina mirando a sus vecinas sin entender nada.</p>
+        <p><strong>3. Decidimos qué debe adivinar el modelo.</strong> No la boca exacta, sino lo que significa: que la persona sonríe.</p>
+        <div class="pasos-visuales">
+          <figure>
+            <div data-face="grid happy"></div>
+            <figcaption>Paso 1: la imagen dividida en 16 piezas. Cada cuadrado es una pieza.</figcaption>
+          </figure>
+          <figure>
+            <div data-face="grid happy hide"></div>
+            <figcaption>Paso 2: tapamos la boca, que ocupa varias piezas a la vez.</figcaption>
+          </figure>
+        </div>
+        <dl>
+          <dt>Qué debe predecir el modelo</dt>
+          <dd>El significado de la zona tapada: si sonríe, si está seria o si habla. Lo que ve de los ojos y las mejillas le da la pista.</dd>
+          <dt>Qué esperamos obtener</dt>
+          <dd>Al principio, una respuesta vaga o equivocada. Con el entrenamiento, una respuesta que coincida con lo que significa la zona tapada.</dd>
+          <dt>Qué consigue JEPA en la práctica</dt>
+          <dd>Aprender a completar partes con sentido sin que nadie escriba la respuesta, usando solo la propia imagen.</dd>
+        </dl>
+      </div>
+
+      <div class="paso">
+        <h3>Paso A (continuación): cuándo basta lo que se ve</h3>
+        <p>No siempre la zona visible da suficiente pista. Compara estos tres casos. En todos la boca está tapada; lo que cambia es lo que queda a la vista.</p>
+        <div class="faces">
+          <figure>
+            <div data-face="happy hide"></div>
+            <figcaption>
+              <strong>Caso 1: sonriente.</strong> Los ojos y las mejillas dicen "alegría". El modelo predice "sonríe".
+              <br><span class="veredicto ok">Acierta</span>
+            </figcaption>
+          </figure>
+          <figure>
+            <div data-face="sad tear hide"></div>
+            <figcaption>
+              <strong>Caso 2: triste, con lágrima.</strong> La boca está tapada, pero la lágrima es visible. El modelo predice "está triste".
+              <br><span class="veredicto ok">Acierta</span>
+            </figcaption>
+          </figure>
+          <figure>
+            <div data-face="sad hide"></div>
+            <figcaption>
+              <strong>Caso 3: triste, sin lágrima.</strong> Los ojos y las mejillas podrían ser de cualquiera de las dos caras. El modelo no tiene pista suficiente y predice algo intermedio.
+              <br><span class="veredicto duda">Duda: el error sigue siendo alto</span>
+            </figcaption>
+          </figure>
+        </div>
+        <p>El caso 3 no es un fallo del modelo, sino <strong>información que falta</strong> en lo que puede ver. Por eso, cuando la zona tapada no tiene pistas en su entorno, el error no baja hasta cero. Tampoco debe bajar: un modelo que acertara con seguridad en el caso 3 estaría inventando.</p>
+        <p>Esto explica dos decisiones del método: entrenar con muchísimas imágenes, para que el modelo vea muchas situaciones, y elegir zonas tapadas que, en la mayoría de los casos, tengan pistas alrededor.</p>
+      </div>
+
+      <div class="paso">
+        <h3>Paso B: el aprendizaje</h3>
+        <dl>
+          <dt>Qué debe predecir el modelo</dt>
+          <dd>Lo mismo que en el paso A, pero con miles de imágenes y zonas tapadas distintas.</dd>
+          <dt>Qué esperamos obtener</dt>
+          <dd>Que el error baje con el tiempo, como muestra la curva. La bajada debe ser gradual, no brusca.</dd>
+        </dl>
+        <figure class="fig">
+          <svg id="curva" viewBox="0 0 320 200" width="100%" role="img" aria-label="Curva esperada del error">
+            <line x1="30" y1="170" x2="310" y2="170" stroke="#5b6b66"/>
+            <line x1="30" y1="20" x2="30" y2="170" stroke="#5b6b66"/>
+            <text x="170" y="192" font-size="12" fill="#5b6b66" text-anchor="middle" font-family="Inter, sans-serif">Entrenamiento</text>
+            <text x="12" y="100" font-size="12" fill="#5b6b66" font-family="Inter, sans-serif" transform="rotate(-90 12 100)">Error</text>
+            <path id="curvaPath" fill="none" stroke="#0b6b5f" stroke-width="2.5"/>
+          </svg>
+          <figcaption>Curva esperada (ilustrativa): el error baja y se estabiliza. Nunca llega a cero si queda información que no se ve.</figcaption>
+        </figure>
+      </div>
+
+      <div class="paso">
+        <h3>Paso C: representaciones que se agrupan por significado</h3>
+        <dl>
+          <dt>Qué debe predecir el modelo</dt>
+          <dd>Sigue prediciendo resúmenes. Ahora nos fijamos en cómo quedan colocados esos resúmenes.</dd>
+          <dt>Qué esperamos obtener</dt>
+          <dd>Que las figuras del mismo tipo queden juntas. Antes de entrenar, los colores aparecen mezclados. Después, forman grupos.</dd>
+        </dl>
+        <div class="fig">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <figure style="margin:0">
+              <svg id="antes" viewBox="0 0 300 240" width="100%" role="img" aria-label="Antes de entrenar"></svg>
+              <figcaption>Antes de entrenar: colores mezclados.</figcaption>
+            </figure>
+            <figure style="margin:0">
+              <svg id="despues" viewBox="0 0 300 240" width="100%" role="img" aria-label="Después de entrenar"></svg>
+              <figcaption>Después de entrenar: grupos por figura.</figcaption>
+            </figure>
+          </div>
+          <p class="nota" style="text-align:left">Cada color es un tipo de figura. Los puntos son ilustrativos y no proceden de un experimento real.</p>
+        </div>
+      </div>
+
+      <div class="paso">
+        <h3>Paso D: para qué sirve todo esto</h3>
+        <dl>
+          <dt>Qué debe hacer el modelo</dt>
+          <dd>Reconocer figuras nuevas usando solo dos ejemplos etiquetados por figura.</dd>
+          <dt>Qué esperamos obtener</dt>
+          <dd>Un acierto mayor con el codificador entrenado que con uno sin entrenar. Si no ocurre, el aprendizaje no ha servido para esta tarea.</dd>
+          <dt>Qué consigue JEPA en la práctica</dt>
+          <dd>En los artículos de I-JEPA y V-JEPA, la comprobación se hace así: se congela el codificador y se mide con pocas etiquetas. Es la prueba que da sentido al aprendizaje sin etiquetas.</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section id="comprobar">
+      <h2>Cómo se comprueba que aprendió</h2>
+      <div class="objetivo">
+        <strong>Qué debes entender:</strong> bajar el error no basta. Hay que comprobar que las representaciones sirven para algo.
+      </div>
+      <p>Imagina un estudiante que ha leído muchísimos libros sin que nadie le corrigiera. Para saber si aprendió algo, le damos un examen corto. Si responde bien con poca ayuda, sus lecturas le sirvieron.</p>
+      <p>Con JEPA se hace algo parecido:</p>
+      <ol>
+        <li><strong>Congelar</strong> el codificador de contexto. Ya no cambia.</li>
+        <li><strong>Añadir una capa sencilla</strong> que aprende a poner nombre a lo que el codificador resume.</li>
+        <li><strong>Entrenar esa capa con pocas etiquetas</strong>, por ejemplo 10 imágenes por clase.</li>
+        <li><strong>Comparar</strong> con un codificador sin entrenar. Si el aprendido acierta más, su aprendizaje sirvió.</li>
+      </ol>
+    </section>
+
+    <section id="llm">
+      <h2>JEPA frente a los LLM</h2>
+      <div class="objetivo">
+        <strong>Qué debes entender:</strong> son enfoques con objetivos distintos. Ninguno es mejor en todo.
+      </div>
+      <table>
+        <tr><th></th><th>JEPA</th><th>LLM (modelos de lenguaje)</th></tr>
+        <tr><td><strong>Qué aprende</strong></td><td>A entender cómo es el mundo y cómo cambia, a partir de imágenes, vídeo o sensores</td><td>A predecir la siguiente pieza de texto</td></tr>
+        <tr><td><strong>Ventajas</strong></td><td>No necesita etiquetas humanas; no gasta esfuerzo en cada detalle; sirve de base para planificar acciones</td><td>Muy versátil con el lenguaje: conversar, redactar, programar; ya se usa a gran escala</td></tr>
+        <tr><td><strong>Limitaciones</strong></td><td>No conversa ni genera texto de forma natural; es un enfoque más reciente; sus resultados cuestan más de juzgar a simple vista</td><td>Puede inventar datos con seguridad (alucinaciones); aprende sobre todo de texto; requiere mucho cómputo</td></tr>
+      </table>
+      <p class="nota">Muchos investigadores creen que el camino más prometedor combina ambos enfoques: un modelo que entienda el mundo y un lenguaje para comunicarse con las personas.</p>
+    </section>
+
+    <section id="preguntas" class="quiz">
+      <h2>Preguntas</h2>
+      <div class="objetivo">
+        <strong>Qué debes saber decidir:</strong> cuándo conviene JEPA y cómo se comprueba que un modelo ha aprendido algo útil.
+      </div>
+      <details><summary>¿JEPA necesita etiquetas humanas?</summary><p>No. Es autosupervisado: la parte oculta de los datos hace de respuesta.</p></details>
+      <details><summary>¿Qué intenta adivinar JEPA?</summary><p>El significado de la zona tapada, en forma de resumen, no sus píxeles exactos.</p></details>
+      <details><summary>En el caso 3 de la simulación, ¿por qué el error no baja a cero?</summary><p>Porque lo que se ve no contiene la información necesaria para distinguir una cara triste de una sonriente. Es información que falta, no un fallo del modelo.</p></details>
+      <details><summary>Tienes 10.000 fotos sin etiquetar y solo 50 etiquetadas. ¿Qué enfoque te ayuda más?</summary><p>Un enfoque autosupervisado como JEPA: aprende primero de las 10.000 y después usa las 50 etiquetadas para la tarea concreta.</p></details>
+    </section>
+
+  </article>
+</div>
+
+<footer>
+  Página didáctica. El cálculo del apartado 7 es un ejemplo simplificado; la simulación del apartado 8 es ilustrativa y no sustituye a los resultados medidos.
+</footer>
+
+<script>
+// ----- Caras didácticas (SVG generado) -----
+function faceSVG(o){
+  const mouth = o.sad ? 'M52 110 Q80 84 108 110' : 'M52 96 Q80 124 108 96';
+  let s = '<svg viewBox="0 0 160 160" width="100%" role="img" aria-label="Cara">';
+  s += '<circle cx="80" cy="80" r="70" fill="#fde68a" stroke="#b45309" stroke-width="2"/>';
+  s += '<circle cx="58" cy="64" r="7" fill="#1f2937"/><circle cx="102" cy="64" r="7" fill="#1f2937"/>';
+  s += `<path d="${mouth}" fill="none" stroke="#1f2937" stroke-width="5" stroke-linecap="round"/>`;
+  if (o.tear){
+    s += '<path d="M126 66 Q120 78 126 82 Q132 78 126 66 Z" fill="#60a5fa" stroke="#1d4ed8" stroke-width="1"/>';
+  }
+  if (o.grid){
+    for (const v of [40, 80, 120]){
+      s += `<line x1="${v}" y1="0" x2="${v}" y2="160" stroke="#b45309" stroke-opacity=".6" stroke-dasharray="4 3"/>`;
+      s += `<line x1="0" y1="${v}" x2="160" y2="${v}" stroke="#b45309" stroke-opacity=".6" stroke-dasharray="4 3"/>`;
+    }
+  }
+  if (o.hide){
+    s += '<rect x="40" y="80" width="80" height="40" fill="#475569"/>';
+    s += '<text x="80" y="111" font-size="30" font-weight="700" text-anchor="middle" fill="#e2e8f0">?</text>';
+  }
+  if (o.target){
+    s += '<ellipse cx="80" cy="104" rx="36" ry="20" fill="none" stroke="#15803d" stroke-width="3" stroke-dasharray="6 4"/>';
+  }
+  s += '</svg>';
+  return s;
+}
+document.querySelectorAll('[data-face]').forEach(el => {
+  const f = el.dataset.face || '';
+  el.innerHTML = faceSVG({
+    sad: f.includes('sad'),
+    tear: f.includes('tear'),
+    grid: f.includes('grid'),
+    hide: f.includes('hide'),
+    target: f.includes('target')
+  });
+});
+
+// ----- Índice: marca la sección en la que estás -----
+const tocLinks = document.querySelectorAll('.toc a');
+const io = new IntersectionObserver(entries => {
+  entries.forEach(en => {
+    if (en.isIntersecting){
+      tocLinks.forEach(l => l.classList.toggle('on', l.dataset.s === en.target.id));
+    }
+  });
+}, {rootMargin: '-35% 0px -55% 0px'});
+document.querySelectorAll('article > section').forEach(s => io.observe(s));
+
+// ----- Simulación: curva de error esperada (ilustrativa) -----
+(function(){
+  let d = '';
+  for (let i = 0; i <= 100; i++){
+    const x = 30 + i * 2.8;
+    const v = 0.1 + 0.9 * Math.exp(-i / 25);
+    const y = 170 - v * 140;
+    d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+  }
+  document.getElementById('curvaPath').setAttribute('d', d);
+})();
+
+// ----- Simulación: puntos antes y después (ilustrativos, deterministas) -----
+(function(){
+  const colors = ['#0b6b5f', '#9b4a2c', '#3b6fb6', '#8a6d1f'];
+  const centers = [[70, 70], [220, 70], [70, 170], [220, 170]];
+  let seed = 7;
+  const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  let antes = '', despues = '';
+  for (let c = 0; c < 4; c++){
+    for (let i = 0; i < 8; i++){
+      const xa = 20 + rnd() * 260, ya = 20 + rnd() * 200;
+      antes += `<circle cx="${xa.toFixed(1)}" cy="${ya.toFixed(1)}" r="5" fill="${colors[c]}" opacity=".85"/>`;
+      const xd = centers[c][0] + (rnd() - 0.5) * 60;
+      const yd = centers[c][1] + (rnd() - 0.5) * 60;
+      despues += `<circle cx="${xd.toFixed(1)}" cy="${yd.toFixed(1)}" r="5" fill="${colors[c]}" opacity=".85"/>`;
+    }
+  }
+  const frame = '<rect x="2" y="2" width="296" height="236" fill="#fff" stroke="#dedbd2"/>';
+  document.getElementById('antes').innerHTML = frame + antes;
+  document.getElementById('despues').innerHTML = frame + despues;
+})();
+</script>
+</body>
+</html>
